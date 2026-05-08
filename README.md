@@ -1,120 +1,92 @@
-# FHEVM React Template
+# BlindBid RWA
 
-A minimal React + Foundry template for building FHEVM-enabled dApps. Ships with `FHECounter.sol` (a trivial encrypted counter) and a Next.js frontend that reads, writes, and decrypts its value.
+Confidential RWA treasury dark pool with FHE solvency-weighted rates, x402-ready agent bidding, and solvency-gated treasury payouts.
 
-FHEVM (Fully Homomorphic Encryption Virtual Machine) lets smart contracts compute on encrypted data. Inputs, storage, and ciphertext handles stay private; only authorized callers can decrypt.
+BlindBid is a Zama FHEVM Builder Track dApp. A borrower posts encrypted loan terms and encrypted reserve data, lenders or agents submit encrypted dark-pool bids, and the contract privately computes eligibility, stress-test status, effective discounted rates, encrypted winner flags, private collateral revaluations, x402-style bid/access gates, and solvency-gated payout approvals.
+
+## The Killer Feature
+
+**FHE Solvency-Weighted Rate Discount**
+
+The reserve stress test is not just a badge. A hidden solvency score directly reduces lender rates during private matching:
+
+- strong encrypted solvency score: up to 30 percent discount
+- healthy score: medium discount
+- passing score: small discount
+- failing stress test: offers are not eligible
+
+The public sees safe metadata only. Borrower reserves, risk score, lender rates, max sizes, compliance scores, effective rates, x402 bid fees, payout access fees, and losing offers stay encrypted.
+
+## Dark Pool Features
+
+- **Sealed dark-pool bids:** lenders or AI agents submit encrypted rate, max size, compliance score, and x402-style bid fee.
+- **x402-ready bid gate:** the contract checks that the encrypted bid fee clears the private dark-pool access requirement before the offer can win.
+- **Private best-offer matching:** matching uses encrypted solvency, encrypted lender capacity, encrypted compliance, encrypted x402 fee status, and encrypted effective rates.
+
+## Treasury Features
+
+BlindBid now acts like a private treasury desk for tokenized RWA issuers:
+
+- **Private collateral revaluation:** the borrower can update encrypted collateral and reserve values after a deal is created. The contract recomputes the hidden solvency score and uses the latest treasury health for future actions.
+- **Private payout streams:** after a matched loan, the borrower can create encrypted payout streams for remittances, payroll, invoices, or distributions. Each execution is gated by the latest encrypted solvency state.
+- **x402-ready payout gate:** payout streams can include an encrypted agent/service fee. A recipient or agent submits an encrypted payment amount, and the contract privately checks that the fee covers access before allowing payout execution.
+- **Treasury executor:** the UI groups credit requests, collateral revaluation, matching, and payout execution into one operating desk. Contracts do not run in the background; every treasury action is executed by a transaction and checked against private solvency on-chain.
 
 ## Stack
 
-- **Contracts** — Foundry, Solidity 0.8.27, [forge-fhevm](https://github.com/zama-ai/forge-fhevm) for host contracts + testing helpers
-- **Frontend** — Next.js 15 (App Router), React 19, wagmi, viem, RainbowKit, Tailwind + daisyUI
-- **FHE SDK** — `@zama-fhe/sdk` + `@zama-fhe/react-sdk` v3; `RelayerCleartext` on localhost, `RelayerWeb` on Sepolia
+- Zama FHEVM Solidity
+- Foundry
+- Next.js
+- Wagmi/RainbowKit
+- `@zama-fhe/react-sdk`
 
-## Prerequisites
+## Key Files
 
-Node.js ≥ 20, pnpm, [Foundry](https://book.getfoundry.sh/getting-started/installation) (`forge` / `anvil` / `cast`), `jq`, MetaMask.
+- `packages/foundry/src/BlindBid.sol`
+- `packages/foundry/script/DeployBlindBid.s.sol`
+- `packages/nextjs/app/page.tsx`
+- `packages/nextjs/hooks/blindbid/useBlindBid.tsx`
+- `packages/nextjs/contracts/BlindBid.ts`
 
-## Quick start
+## Local Commands
 
 ```bash
-pnpm install            # node deps + husky + regenerate ABIs
-pnpm contracts:install  # forge soldeer install — required before `pnpm chain`
-```
-
-### Local
-
-```bash
-# Terminal 1 — anvil + FHEVM cleartext host + FHECounter
-pnpm chain
-
-# Terminal 2 — frontend (http://localhost:3000)
+pnpm install
+pnpm contracts:install
+pnpm contracts:build
 pnpm start
 ```
 
-Add the local network to MetaMask: RPC `http://127.0.0.1:8545`, chain id `31337`. Import any anvil dev account (e.g. private key `0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80`, address `0xf39F…2266`, 10 000 ETH).
+## Sepolia Deployment
 
-To redeploy `FHECounter` without restarting anvil: `pnpm deploy:localhost`.
-
-### Sepolia
+Copy `.env.example` to `.env.local`, then set:
 
 ```bash
-cp .env.example .env.local   # then fill in the three values below
+SEPOLIA_RPC_URL=https://ethereum-sepolia-rpc.publicnode.com
+DEPLOYER_PRIVATE_KEY=<burner-wallet-private-key>
+ETHERSCAN_API_KEY=
 ```
 
-```bash
-DEPLOYER_PRIVATE_KEY=0x...                         # deployer funded with Sepolia ETH
-SEPOLIA_RPC_URL=https://eth-sepolia.g.alchemy.com/v2/YOUR_KEY
-ETHERSCAN_API_KEY=...                              # optional, enables --verify
-```
-
-Add an Alchemy key to `packages/nextjs/.env.local`:
-
-```bash
-NEXT_PUBLIC_ALCHEMY_API_KEY=YOUR_KEY
-```
-
-Deploy + run:
+Then run:
 
 ```bash
 pnpm deploy:sepolia
-pnpm start
 ```
 
-## Scripts
+After deployment, run `pnpm generate` if needed so the frontend receives the deployed BlindBid address and ABI.
 
-| Command                  | What it does                                                                                 |
-| ------------------------ | -------------------------------------------------------------------------------------------- |
-| `pnpm chain`             | Anvil + FHEVM cleartext host + `FHECounter` on port 8545                                     |
-| `pnpm deploy:localhost`  | Deploys `FHECounter` to local anvil, then regenerates frontend ABIs                          |
-| `pnpm deploy:sepolia`    | Deploys to Sepolia (reads `.env.local`), then regenerates frontend ABIs                      |
-| `pnpm contracts:install` | `forge soldeer install` — fetches forge-fhevm and other contract deps                        |
-| `pnpm contracts:build`   | `forge build` in `packages/foundry`                                                          |
-| `pnpm contracts:test`    | `forge test -vv` in `packages/foundry`                                                       |
-| `pnpm generate`          | Emits `packages/nextjs/contracts/<Name>.ts` + `<Name>.local.ts` from forge broadcasts + out/ |
-| `pnpm start`             | `next dev`                                                                                   |
-| `pnpm next:build`        | Production build of the frontend                                                             |
-| `pnpm next:check-types`  | TypeScript check on the frontend                                                             |
-| `pnpm lint`              | Lint the frontend                                                                            |
-| `pnpm format`            | Prettier over the whole repo (`format:check` for no-write)                                   |
+## Demo Script
 
-## Project structure
+1. Connect wallet.
+2. Borrower submits encrypted credit request plus reserve stress package.
+3. Lender or agent submits encrypted dark-pool bid with x402 bid fee.
+4. Borrower clicks `Match best private offer`.
+5. Borrower optionally updates collateral/reserves with `Revalue collateral`.
+6. Borrower creates a private payout stream for the matched deal.
+7. Recipient or agent submits the encrypted x402 fee.
+8. Borrower, recipient, or any caller executes the due payout.
+9. Authorized wallets decrypt solvency score, stress pass, effective rate, winner flag, bid x402 fee status, payout x402 settlement status, payout amount, and payout allowed flag.
 
-```
-fhevm-react-template/
-├── scripts/                       # chain.sh, deploy-*.sh, generateTsAbis.ts
-├── packages/foundry/              # Solidity contracts
-│   ├── src/FHECounter.sol
-│   ├── script/DeployFHECounter.s.sol
-│   └── test/FHECounter.t.sol      # inherits forge-fhevm's FhevmTest
-└── packages/nextjs/               # Frontend
-    ├── components/DappWrapperWithProviders.tsx   # wires ZamaProvider + relayer
-    ├── hooks/fhecounter-example/useFHECounterWagmi.tsx
-    ├── contracts/
-    │   ├── FHECounter.ts          # non-local (Sepolia, …) — tracked
-    │   └── FHECounter.local.ts    # chainId 31337 overlay — gitignored
-    └── utils/contract.ts          # ContractDeployment + deploymentFor()
-```
+Pitch line:
 
-The per-contract `Name.ts` imports `Name.local.ts` and merges at module load, so consumer code is agnostic to which chain a deployment lives on. `postinstall` regenerates both on every `pnpm install`, including an empty stub sidecar on a fresh clone.
-
-## Troubleshooting
-
-- **MetaMask nonce mismatch after restarting anvil** — MetaMask → Settings → Advanced → _Clear activity tab data_.
-- **Stale view-function results** — MetaMask caches across reloads; restart the browser (not the tab).
-- **`Contract address is not a valid address`** — the relayer SDK requires EIP-55 checksummed addresses. Rerun `pnpm generate`.
-- **`pnpm install` asks for a package manager version** — the root pins `packageManager: "pnpm@10.18.3"`. `corepack prepare pnpm@10.18.3 --activate` or match locally.
-
-## FHEVM notes
-
-- **ACL is mandatory.** Every encrypted value needs `FHE.allowThis(handle)` + `FHE.allow(handle, user)` — reads silently fail without it. `FHECounter.sol` does this explicitly.
-- **Types are baked into ciphertext handles.** The frontend's `type: "euint32"` must match the contract's `externalEuint32` parameter — mismatch reverts with `InvalidType()`.
-- **Local runs cleartext mode.** Anvil hosts a `CleartextFHEVMExecutor` that mirrors every FHE op into a `plaintexts(bytes32)` mapping. No KMS, no gateway, no WASM — `RelayerCleartext` reads plaintext directly. Dev-only.
-- **Sepolia uses the real relayer.** `RelayerWeb` spins up a Web Worker and pulls FHE crypto from Zama's CDN. Needs `NEXT_PUBLIC_ALCHEMY_API_KEY`.
-
-## References
-
-[Zama Protocol docs](https://docs.zama.org/) · [`@zama-fhe/sdk`](https://github.com/zama-ai/sdk) · [forge-fhevm](https://github.com/zama-ai/forge-fhevm) · [OpenZeppelin Confidential Contracts](https://github.com/OpenZeppelin/openzeppelin-confidential-contracts) · [Discord](https://discord.com/invite/zama)
-
-## License
-
-BSD-3-Clause-Clear. See [LICENSE](LICENSE).
+> BlindBid lets tokenized RWA issuers borrow, revalue collateral, accept x402-ready dark-pool bids, and run private treasury payouts from strong encrypted reserves, while lender rates, institutional compliance limits, agent fees, and payout amounts stay confidential on a public chain.
