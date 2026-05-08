@@ -5,8 +5,8 @@ import "~~/styles/globals.css";
 import { getMetadata } from "~~/utils/helper/getMetadata";
 
 export const metadata = getMetadata({
-  title: "Zama Template",
-  description: "Built with FHEVM",
+  title: "BlindBid RWA",
+  description: "Confidential RWA treasury dark pool built with Zama FHEVM.",
 });
 
 const DappWrapper = ({ children }: { children: React.ReactNode }) => {

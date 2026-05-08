@@ -1,8 +1,23 @@
 # BlindBid RWA
 
-Confidential RWA treasury dark pool with FHE solvency-weighted rates, x402-ready agent bidding, and solvency-gated treasury payouts.
+Private credit and treasury for families, SMEs, communities, and RWA issuers, with FHE solvency-weighted rates, x402-ready agent bidding, and solvency-gated treasury payouts.
 
 BlindBid is a Zama FHEVM Builder Track dApp. A borrower posts encrypted loan terms and encrypted reserve data, lenders or agents submit encrypted dark-pool bids, and the contract privately computes eligibility, stress-test status, effective discounted rates, encrypted winner flags, private collateral revaluations, x402-style bid/access gates, and solvency-gated payout approvals.
+
+## Community Mode
+
+BlindBid includes a people-first UI mode for emerging-market and everyday finance demos. The same FHEVM contracts power both modes, but Community Mode changes the language and defaults from institutional desk terms into familiar flows:
+
+- raise credit against a tokenized Lagos apartment
+- send private monthly support to family
+- pay freelancers or recipients without exposing amounts
+
+This keeps the institutional dark-pool engine intact while making the product easy to understand for families, SMEs, diaspora communities, and small RWA issuers.
+
+## UI Routes
+
+- `/` is the public landing page with feature modules, encrypted previews, and the end-to-end protocol flow.
+- `/treasury` is the working treasury console with live wallet connection, borrower/co-submitter roles, sealed bids, collateral revaluation, x402 payout gates, transaction stepper, and deal timeline.
 
 ## The Killer Feature
 
@@ -78,15 +93,16 @@ After deployment, run `pnpm generate` if needed so the frontend receives the dep
 ## Demo Script
 
 1. Connect wallet.
-2. Borrower submits encrypted credit request plus reserve stress package.
-3. Lender or agent submits encrypted dark-pool bid with x402 bid fee.
-4. Borrower clicks `Match best private offer`.
-5. Borrower optionally updates collateral/reserves with `Revalue collateral`.
-6. Borrower creates a private payout stream for the matched deal.
-7. Recipient or agent submits the encrypted x402 fee.
-8. Borrower, recipient, or any caller executes the due payout.
-9. Authorized wallets decrypt solvency score, stress pass, effective rate, winner flag, bid x402 fee status, payout x402 settlement status, payout amount, and payout allowed flag.
+2. Turn on Community Mode to show the family and SME flow.
+3. Borrower submits encrypted credit request plus private money-health package.
+4. Lender or agent submits encrypted dark-pool bid with x402 access fee.
+5. Borrower clicks `Match Bid`.
+6. Borrower optionally updates collateral/reserves with `Update Asset Value`.
+7. Borrower creates a private support stream for the matched deal.
+8. Recipient or agent submits the encrypted x402 access fee.
+9. Borrower, recipient, or any caller executes the due payout.
+10. Authorized wallets decrypt solvency score, stress pass, effective rate, winner flag, bid x402 fee status, payout x402 settlement status, payout amount, and payout allowed flag.
 
 Pitch line:
 
-> BlindBid lets tokenized RWA issuers borrow, revalue collateral, accept x402-ready dark-pool bids, and run private treasury payouts from strong encrypted reserves, while lender rates, institutional compliance limits, agent fees, and payout amounts stay confidential on a public chain.
+> BlindBid lets families, SMEs, and tokenized RWA issuers privately borrow against assets, prove treasury health, accept x402-ready dark-pool bids, and run private remittance, payroll, or support streams while rates, reserves, agent fees, and payout amounts stay confidential on a public chain.
