@@ -564,6 +564,11 @@ export const useBlindBid = () => {
   const readOfferResult = useCallback(async () => {
     if (!hasContract || !contractAddress || !abi) return;
     try {
+      const currentDeal = publicDealRead.data as readonly [string, string, bigint, number, number] | undefined;
+      if (currentDeal && offerId >= Number(currentDeal[4])) {
+        setMessage("That offer id has not been submitted for this deal yet.");
+        return;
+      }
       setMessage("Reading encrypted offer result...");
       const result = await offerResultRead.refetch();
       if (result.error) throw result.error;
@@ -573,11 +578,23 @@ export const useBlindBid = () => {
     } catch (error) {
       setMessage(error instanceof Error ? error.message : String(error));
     }
-  }, [abi, contractAddress, hasContract, offerResultRead]);
+  }, [abi, contractAddress, hasContract, offerId, offerResultRead, publicDealRead.data]);
 
   const readPayoutStream = useCallback(async () => {
     if (!hasContract || !contractAddress || !abi) return;
     try {
+      const currentStream = publicPayoutStreamRead.data as
+        | readonly [bigint, string, string, bigint, bigint, number, boolean]
+        | undefined;
+      if (
+        currentStream &&
+        address &&
+        currentStream[1].toLowerCase() !== address.toLowerCase() &&
+        currentStream[2].toLowerCase() !== address.toLowerCase()
+      ) {
+        setMessage("Payout result is only available to the borrower or recipient wallet for this stream.");
+        return;
+      }
       setMessage("Reading encrypted payout stream...");
       const result = await payoutStreamRead.refetch();
       if (result.error) throw result.error;
@@ -587,7 +604,7 @@ export const useBlindBid = () => {
     } catch (error) {
       setMessage(error instanceof Error ? error.message : String(error));
     }
-  }, [abi, contractAddress, hasContract, payoutStreamRead]);
+  }, [abi, address, contractAddress, hasContract, payoutStreamRead, publicPayoutStreamRead.data]);
 
   const decryptLoadedHandles = useCallback(() => {
     if (!contractAddress || decryptTargets.length === 0) {
@@ -605,6 +622,7 @@ export const useBlindBid = () => {
 
   return {
     address: contractAddress,
+    walletAddress: address,
     hasContract,
     message,
     isProcessing,

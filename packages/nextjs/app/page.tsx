@@ -689,6 +689,16 @@ function TreasuryConsole() {
     if (workflow.community && !communityMode) setMode(true);
   };
 
+  const setWorkflowDealId = (value: string) => {
+    blindBid.setActiveDealId(value);
+    setOfferForm(current => ({ ...current, dealId: value }));
+    setPayoutForm(current => ({ ...current, dealId: value }));
+  };
+
+  const setWorkflowPayoutStreamId = (value: string) => {
+    blindBid.setActivePayoutStreamId(value);
+  };
+
   if (!isConnected) {
     return (
       <main className="min-h-screen bg-[#090b0f] text-stone-100">
@@ -930,13 +940,9 @@ function TreasuryConsole() {
 
         <section className={glassPanel + " p-5"}>
           <div className="grid gap-4 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end">
-            <Field label="Active deal" value={blindBid.activeDealId} onChange={blindBid.setActiveDealId} />
+            <Field label="Active deal" value={blindBid.activeDealId} onChange={setWorkflowDealId} />
             <Field label="Offer id" value={blindBid.activeOfferId} onChange={blindBid.setActiveOfferId} />
-            <Field
-              label="Payout stream"
-              value={blindBid.activePayoutStreamId}
-              onChange={blindBid.setActivePayoutStreamId}
-            />
+            <Field label="Payout stream" value={blindBid.activePayoutStreamId} onChange={setWorkflowPayoutStreamId} />
             <button
               className={`${primaryButton} lg:min-w-52`}
               disabled={!blindBid.hasContract || blindBid.isProcessing}
@@ -1069,7 +1075,7 @@ function TreasuryConsole() {
               <button
                 className={primaryButton}
                 disabled={!blindBid.hasContract || blindBid.isProcessing}
-                onClick={() => blindBid.submitOffer(offerForm)}
+                onClick={() => blindBid.submitOffer({ ...offerForm, dealId: blindBid.activeDealId })}
               >
                 <BanknotesIcon className="h-5 w-5" />
                 {copy.submitBid}
@@ -1135,7 +1141,7 @@ function TreasuryConsole() {
                 <button
                   className={primaryButton}
                   disabled={!blindBid.hasContract || blindBid.isProcessing}
-                  onClick={() => blindBid.createPayoutStream(payoutForm)}
+                  onClick={() => blindBid.createPayoutStream({ ...payoutForm, dealId: blindBid.activeDealId })}
                 >
                   <LockClosedIcon className="h-5 w-5" />
                   {copy.createStream}
